@@ -1,6 +1,6 @@
 {
   "name": "wa-flowkit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The missing toolkit for WhatsApp Flows: a typed DSL, a semantic linter, a live phone preview, an encrypted endpoint SDK and a Graph API deploy CLI.",
   "keywords": [
     "whatsapp",

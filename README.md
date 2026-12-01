@@ -46,7 +46,7 @@ npm install wa-flowkit
 > **Before the npm release**, install the package from the GitHub release instead:
 >
 > ```sh
-> npm install https://github.com/tiagomaker/flowkit/releases/download/v0.1.0/wa-flowkit-0.1.0.tgz
+> npm install https://github.com/tiagomaker/flowkit/releases/download/v0.2.0/wa-flowkit-0.2.0.tgz
 > ```
 
 Requires Node.js 22 or newer. The CLI loads `.ts` Flow files directly, with no build
@@ -55,10 +55,10 @@ step.
 ## Quick start
 
 ```sh
-npx -p https://github.com/tiagomaker/flowkit/releases/download/v0.1.0/wa-flowkit-0.1.0.tgz \
+npx -p https://github.com/tiagomaker/flowkit/releases/download/v0.2.0/wa-flowkit-0.2.0.tgz \
   flowkit init my-booking --template booking
 cd my-booking
-npm install https://github.com/tiagomaker/flowkit/releases/download/v0.1.0/wa-flowkit-0.1.0.tgz
+npm install https://github.com/tiagomaker/flowkit/releases/download/v0.2.0/wa-flowkit-0.2.0.tgz
 npm run dev
 ```
 
