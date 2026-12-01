@@ -1,0 +1,108 @@
+{
+  "version": "7.3",
+  "routing_model": {
+    "SELECT_SERVICES": ["SELECT_INSURANCE"]
+  },
+  "screens": [
+    {
+      "terminal": true,
+      "id": "SELECT_SERVICES",
+      "title": "Select services",
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextSubheading",
+            "text": "Select insurance type"
+          },
+          {
+            "type": "If",
+            "condition": "(${screen.SELECT_INSURANCE.form.insurance} != '')",
+            "then": [
+              {
+                "type": "Switch",
+                "value": "${screen.SELECT_INSURANCE.form.insurance}",
+                "cases": {
+                  "basic": [
+                    {
+                      "type": "TextBody",
+                      "text": "You've selected a basic insurance"
+                    }
+                  ],
+                  "standard": [
+                    {
+                      "type": "TextBody",
+                      "text": "You've selected a standard insurance"
+                    }
+                  ],
+                  "full": [
+                    {
+                      "type": "TextBody",
+                      "text": "You've selected a comprehensive insurance"
+                    }
+                  ]
+                }
+              }
+            ],
+            "else": [
+              {
+                "type": "TextBody",
+                "text": "You haven't selected any insurance type"
+              }
+            ]
+          },
+          {
+            "type": "EmbeddedLink",
+            "text": "Choose insurance type",
+            "on-click-action": {
+              "name": "navigate",
+              "next": {
+                "type": "screen",
+                "name": "SELECT_INSURANCE"
+              },
+              "payload": {}
+            }
+          },
+          {
+            "type": "Footer",
+            "label": "Complete",
+            "on-click-action": {
+              "name": "complete",
+              "payload": {
+                "selected_insurance_type": "${screen.SELECT_INSURANCE.form.insurance}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "SELECT_INSURANCE",
+      "title": "Select insurance",
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "RadioButtonsGroup",
+            "name": "insurance",
+            "label": "Please select your coverage",
+            "data-source": [
+              {
+                "id": "basic",
+                "title": "Basic"
+              },
+              {
+                "id": "standard",
+                "title": "Standard"
+              },
+              {
+                "id": "full",
+                "title": "Premium"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

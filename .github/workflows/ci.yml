@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Typecheck, lint, test, build
+        run: npm run check
+      - name: Smoke test the CLI
+        run: |
+          node dist/cli/main.js --version
+          node dist/cli/main.js validate templates/nps/flow.ts templates/quote/flow.ts templates/booking/flow.ts
+          node dist/cli/main.js build templates/booking/flow.ts -o "$RUNNER_TEMP/booking.json"
+      - name: Check the package contents
+        run: npm pack --dry-run

@@ -1,0 +1,38 @@
+{
+  "version": "7.3",
+  "data_api_version": "3.0",
+  "routing_model": {
+    "MY_FIRST_SCREEN": []
+  },
+  "screens": [
+    {
+      "id": "MY_FIRST_SCREEN",
+      "title": "MY_FIRST_SCREEN",
+      "terminal": true,
+      "success": true,
+      "data": {
+        "hello_world_text": {
+          "type": "string",
+          "__example__": "Hello World"
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "${data.hello_world_text}"
+          },
+          {
+            "type": "Footer",
+            "label": "Static footer label",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {}
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

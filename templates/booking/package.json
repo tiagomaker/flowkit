@@ -1,0 +1,22 @@
+{
+  "name": "booking-flow",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "flowkit dev flow.ts",
+    "validate": "flowkit validate flow.ts",
+    "deploy": "flowkit deploy flow.ts",
+    "start": "node --env-file-if-exists=.env server.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "wa-flowkit": "^0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

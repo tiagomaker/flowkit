@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>flowkit dev</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='7' y='2' width='18' height='28' rx='4' fill='%232A2F33'/%3E%3Crect x='9.5' y='6' width='13' height='20' rx='1.5' fill='%23fff'/%3E%3Crect x='11' y='21' width='10' height='3' rx='1.5' fill='%231E7F55'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/app.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="bar-file">
+        <span class="bar-name" id="flow-name">flowkit</span>
+        <span class="bar-meta" id="flow-meta"></span>
+      </div>
+      <div class="bar-tools">
+        <fieldset class="mode" id="mode" aria-label="Where screen data comes from" hidden>
+          <button type="button" data-mode="endpoint" aria-pressed="true">
+            Endpoint
+          </button>
+          <button type="button" data-mode="examples" aria-pressed="false">
+            Example data
+          </button>
+        </fieldset>
+        <button type="button" class="button-quiet" id="restart">Restart</button>
+      </div>
+    </header>
+
+    <main class="bench">
+      <nav class="rail" aria-labelledby="rail-title">
+        <h2 class="panel-title" id="rail-title">Screens</h2>
+        <p class="rail-hint">Select a screen to open it with its example data.</p>
+        <ol class="map" id="map"></ol>
+      </nav>
+
+      <section class="stage" aria-label="Phone preview">
+        <div class="phone">
+          <div class="sheet" id="sheet">
+            <header class="sheet-head">
+              <button type="button" class="sheet-icon" id="back" aria-label="Back" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+              </button>
+              <button type="button" class="sheet-icon" id="close" aria-label="Close and restart">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+              </button>
+              <h1 class="sheet-title" id="screen-title">Loading</h1>
+              <span class="sheet-icon sheet-more">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="12" cy="19" r="1.6" /></svg>
+              </span>
+            </header>
+            <div class="sheet-body" id="body"></div>
+            <div class="sheet-foot" id="foot"></div>
+            <div class="snack" id="snack" role="status" aria-live="polite" hidden></div>
+          </div>
+        </div>
+        <p class="stage-note" id="stage-note"></p>
+      </section>
+
+      <aside class="inspector" aria-label="Inspector">
+        <section class="panel" aria-labelledby="problems-title">
+          <h2 class="panel-title" id="problems-title">Problems <span class="count" id="problem-count"></span></h2>
+          <ul class="problems" id="problems"></ul>
+        </section>
+        <section class="panel panel-log" aria-labelledby="log-title">
+          <div class="panel-row">
+            <h2 class="panel-title" id="log-title">Activity</h2>
+            <button type="button" class="button-link" id="clear-log">Clear</button>
+          </div>
+          <ol class="log" id="log"></ol>
+        </section>
+      </aside>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,87 @@
+{
+  "version": "7.3",
+  "data_api_version": "3.0",
+  "routing_model": {
+    "BOOKING": []
+  },
+  "screens": [
+    {
+      "id": "BOOKING",
+      "terminal": true,
+      "title": "Booking appointment",
+      "data": {
+        "available_slots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
+          },
+          "__example__": [
+            {
+              "id": "1",
+              "title": "08:00"
+            },
+            {
+              "id": "2",
+              "title": "09:00"
+            }
+          ]
+        },
+        "is_dropdown_visible": {
+          "type": "boolean",
+          "__example__": false
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "Form",
+            "name": "booking-form",
+            "children": [
+              {
+                "type": "DatePicker",
+                "name": "date",
+                "label": "Select date",
+                "required": true,
+                "on-select-action": {
+                  "name": "data_exchange",
+                  "payload": {
+                    "date": "${form.date}",
+                    "component_action": "update_date"
+                  }
+                }
+              },
+              {
+                "type": "Dropdown",
+                "name": "time",
+                "label": "Time",
+                "data-source": "${data.available_slots}",
+                "required": false,
+                "visible": "${data.is_dropdown_visible}"
+              },
+              {
+                "type": "Footer",
+                "label": "Start",
+                "on-click-action": {
+                  "name": "data_exchange",
+                  "payload": {
+                    "date": "${form.date}",
+                    "time": "${form.time}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "name": "wa-flowkit",
+  "version": "0.1.0",
+  "description": "The missing toolkit for WhatsApp Flows: a typed DSL, a semantic linter, a live phone preview, an encrypted endpoint SDK and a Graph API deploy CLI.",
+  "keywords": [
+    "whatsapp",
+    "whatsapp-flows",
+    "whatsapp-cloud-api",
+    "flow-json",
+    "meta",
+    "graph-api",
+    "chatbot",
+    "forms",
+    "cli",
+    "typescript"
+  ],
+  "homepage": "https://github.com/tiagomaker/flowkit#readme",
+  "bugs": "https://github.com/tiagomaker/flowkit/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tiagomaker/flowkit.git"
+  },
+  "license": "MIT",
+  "author": "Tiago Centa (https://github.com/tiagomaker)",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./endpoint": {
+      "types": "./dist/endpoint/index.d.ts",
+      "import": "./dist/endpoint/index.js"
+    },
+    "./graph": {
+      "types": "./dist/graph/index.d.ts",
+      "import": "./dist/graph/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "flowkit": "./dist/cli/main.js"
+  },
+  "files": [
+    "dist",
+    "templates",
+    "preview",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "coverage": "vitest run --coverage",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "prepublishOnly": "npm run check"
+  },
+  "dependencies": {
+    "jiti": "^2.7.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "version": "7.3",
+  "screens": [
+    {
+      "id": "DEMO_SCREEN",
+      "title": "Demo Screen",
+      "terminal": true,
+      "success": true,
+      "data": {},
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextInput",
+            "required": true,
+            "label": "First name",
+            "name": "first_name",
+            "init-value": "Jon"
+          },
+          {
+            "type": "TextInput",
+            "required": true,
+            "label": "Second name",
+            "name": "second_name",
+            "init-value": "Joe"
+          },
+          {
+            "type": "Footer",
+            "label": "Submit data",
+            "on-click-action": {
+              "name": "complete",
+              "payload": {
+                "name": "${form.first_name}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

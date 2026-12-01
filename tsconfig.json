@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": false,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "declaration": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "types": ["node"],
+    "outDir": "dist",
+    "paths": {
+      "wa-flowkit": ["./src/index.ts"],
+      "wa-flowkit/endpoint": ["./src/endpoint/index.ts"],
+      "wa-flowkit/graph": ["./src/graph/index.ts"]
+    }
+  },
+  "include": ["src", "tests", "examples", "templates", "*.ts"]
+}

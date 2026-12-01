@@ -1,0 +1,56 @@
+{
+  "version": "7.3",
+  "screens": [
+    {
+      "data": {
+        "field2": {
+          "type": "string",
+          "__example__": "data"
+        }
+      },
+      "id": "SCREEN_ONE",
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextInput",
+            "name": "field1",
+            "label": "Enter your name"
+          },
+          {
+            "type": "Footer",
+            "label": "CTA",
+            "on-click-action": {
+              "name": "navigate",
+              "next": { "type": "screen", "name": "SCREEN_TWO" },
+              "payload": {}
+            }
+          }
+        ]
+      },
+      "title": "Screen 1"
+    },
+    {
+      "id": "SCREEN_TWO",
+      "terminal": true,
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "Footer",
+            "label": "Complete",
+            "on-click-action": {
+              "name": "complete",
+              "payload": {
+                "field1": "${screen.SCREEN_ONE.form.field1}",
+                "field2": "${screen.SCREEN_ONE.data.field2}"
+              }
+            }
+          }
+        ]
+      },
+      "title": "Screen 2",
+      "data": {}
+    }
+  ]
+}

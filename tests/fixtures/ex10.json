@@ -1,0 +1,104 @@
+{
+  "version": "7.3",
+  "screens": [
+    {
+      "id": "LOGIN",
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "Form",
+            "name": "flow_path",
+            "init-values": {
+              "name": "Jon"
+            },
+            "children": [
+              {
+                "type": "TextInput",
+                "name": "name",
+                "required": true,
+                "input-type": "text",
+                "label": "Name"
+              },
+              {
+                "type": "TextInput",
+                "name": "second_name",
+                "required": true,
+                "input-type": "text",
+                "label": "Second name"
+              },
+              {
+                "type": "Footer",
+                "label": "Continue",
+                "on-click-action": {
+                  "name": "navigate",
+                  "next": {
+                    "type": "screen",
+                    "name": "CONFIRMATION"
+                  },
+                  "payload": {
+                    "name": "${form.name}",
+                    "second_name": "${form.second_name}"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "title": "Login",
+      "data": {}
+    },
+    {
+      "terminal": true,
+      "data": {
+        "name": {
+          "type": "string",
+          "__example__": "John"
+        },
+        "second_name": {
+          "type": "string",
+          "__example__": "Kane"
+        }
+      },
+      "id": "CONFIRMATION",
+      "title": "Confirmation",
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "TextHeading",
+            "text": "Confirm details"
+          },
+          {
+            "type": "TextSubheading",
+            "text": "Your Name:"
+          },
+          {
+            "type": "TextBody",
+            "text": "${data.name}"
+          },
+          {
+            "type": "TextSubheading",
+            "text": "Your Second Name:"
+          },
+          {
+            "type": "TextSubheading",
+            "text": "${data.second_name}"
+          },
+          {
+            "type": "Footer",
+            "label": "Continue",
+            "on-click-action": {
+              "name": "complete",
+              "payload": {
+                "name": "${data.name}",
+                "second_name": "${data.second_name}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
