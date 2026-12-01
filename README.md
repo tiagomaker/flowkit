@@ -6,6 +6,7 @@ simulated phone, run your data endpoint with encryption handled for you, and dep
 send and publish from the terminal.
 
 [![CI](https://github.com/tiagomaker/flowkit/actions/workflows/ci.yml/badge.svg)](https://github.com/tiagomaker/flowkit/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/wa-flowkit)](https://www.npmjs.com/package/wa-flowkit)
 [![Release](https://img.shields.io/github/v/release/tiagomaker/flowkit)](https://github.com/tiagomaker/flowkit/releases)
 ![Node](https://img.shields.io/badge/node-%3E%3D22-3c873a)
 ![Types](https://img.shields.io/badge/types-included-3178c6)
@@ -43,26 +44,17 @@ flowkit replaces each of those with a tool built for the job.
 npm install wa-flowkit
 ```
 
-> **Before the npm release**, install the package from the GitHub release instead:
->
-> ```sh
-> npm install https://github.com/tiagomaker/flowkit/releases/download/v0.2.0/wa-flowkit-0.2.0.tgz
-> ```
-
 Requires Node.js 22 or newer. The CLI loads `.ts` Flow files directly, with no build
 step.
 
 ## Quick start
 
 ```sh
-npx -p https://github.com/tiagomaker/flowkit/releases/download/v0.2.0/wa-flowkit-0.2.0.tgz \
-  flowkit init my-booking --template booking
+npx wa-flowkit init my-booking --template booking
 cd my-booking
-npm install https://github.com/tiagomaker/flowkit/releases/download/v0.2.0/wa-flowkit-0.2.0.tgz
+npm install
 npm run dev
 ```
-
-(Once the package is on npm this is `npx wa-flowkit init my-booking` and `npm install`.)
 
 The preview opens at `http://localhost:4545`. Fill a screen, tap the footer button and
 the request goes through your real endpoint handlers. Edit `flow.ts` and it reloads.
