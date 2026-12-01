@@ -39,12 +39,25 @@
   },
   "overrides": [
     {
-      "includes": ["tests/**", "templates/**", "examples/**", "preview/**"],
+      "includes": ["tests/**", "templates/**", "examples/**", "preview/**", "studio/**"],
       "linter": {
         "rules": {
           "suspicious": {
             "noTemplateCurlyInString": "off",
             "noThenProperty": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["studio/**/*.css"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noImportantStyles": "off"
+          },
+          "style": {
+            "noDescendingSpecificity": "off"
           }
         }
       }

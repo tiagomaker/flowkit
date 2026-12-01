@@ -30,6 +30,7 @@ flowkit replaces each of those with a tool built for the job.
 | Without flowkit                                    | With flowkit                                                 |
 | -------------------------------------------------- | ------------------------------------------------------------ |
 | Flow JSON by hand, kebab-case, no autocomplete     | `defineFlow` + `ui.*` builders, fully typed                  |
+| Meta's web builder, a JSON pane and a preview      | `flowkit studio`: screens, palette, inspector, live phone    |
 | Errors surface after upload, one at a time         | `flowkit validate`: 60+ rules, JSON-pointer locations, fixes |
 | `routing_model` maintained by hand                 | Inferred from your navigate and data_exchange actions        |
 | Each change tested on a phone                      | `flowkit dev`: a live phone preview with your endpoint       |
@@ -73,6 +74,41 @@ Three templates are included:
 | `booking` | Appointment booking: live availability, a taken-slot error, a summary     | yes      |
 | `quote`   | Insurance quote: prices computed from the vehicle and the chosen coverage | yes      |
 | `nps`     | A two-screen Net Promoter Score survey                                    | no       |
+
+## Studio
+
+Prefer to build by pointing and clicking? `flowkit studio` is a visual editor for Flow
+JSON: pick screens, add components from a palette, set their properties and actions,
+and watch the result on a phone as you go.
+
+```sh
+npx flowkit studio flow.json
+```
+
+![flowkit studio: the four screens of a booking Flow and their route on the left, the SLOT screen on a phone in the middle, the radio buttons' properties on the right](https://raw.githubusercontent.com/tiagomaker/flowkit/main/docs/studio.png)
+
+- **Screens and route.** Every screen in order, with the start and end screens and
+  where each one leads. Add, reorder, rename or delete screens; references follow a
+  rename.
+- **Layers and palette.** The component tree of the current screen. Click a component
+  in the palette to add it after the selection, or drag it into the tree to place it.
+  Components the Flow's version or the current screen does not allow are disabled.
+- **Phone canvas.** Click any component on the phone to select it. **Design** mode
+  edits the Flow; **Try it** mode lets you fill the form and tap through the screens.
+- **Inspector.** Labelled fields for each property, with character limits, examples
+  for screen data, and an editor for `navigate`, `data_exchange`, `complete` and
+  `open_url` actions and their payloads.
+- **Live validation.** The same rules as `flowkit validate` run on every change; click
+  a problem to jump to the component.
+- **Safe saves.** Changes are saved to the file as you work, with undo and redo. If
+  another program changes the file, the studio asks before overwriting it.
+- **Export.** Export or import the Flow JSON, or copy the Flow as `defineFlow`
+  TypeScript to move a design into a code project.
+
+The file can be JSON or YAML. When it does not exist, the studio creates it with a
+two-screen starter Flow. The studio listens on `http://127.0.0.1:4646` by default; use
+`--port`, `--host` and `--no-open` to change that. Press <kbd>?</kbd> in the studio for
+the keyboard shortcuts.
 
 ## Write a Flow
 
@@ -270,6 +306,7 @@ web preview link. Running it again updates the same draft.
 | ----------------------------------------- | --------------------------------------------------------------------- |
 | `flowkit init [dir] -t <template>`        | Start a project from `booking`, `quote` or `nps`                      |
 | `flowkit dev <file>`                      | Phone preview with live reload, screen map, problems and activity log |
+| `flowkit studio [file]`                   | Visual editor: screens, layers, component palette, inspector, phone   |
 | `flowkit validate <file...>`              | Lint Flows; `--json`, `--strict`, `--target <version>`, `--quiet`     |
 | `flowkit build <file> -o flow.json`       | Compile to the Flow JSON you upload; `--minify`                       |
 | `flowkit deploy <file>`                   | Create or update a Flow; `--endpoint-uri`, `--category`, `--publish`  |

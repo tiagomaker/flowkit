@@ -1208,3 +1208,63 @@ button.sheet-icon:hover {
     transition: none !important;
   }
 }
+
+/* Studio canvas: /canvas?embed=studio shows only the phone, sized to the frame */
+
+html.embed body {
+  background: transparent;
+}
+
+html.embed .bar,
+html.embed .rail,
+html.embed .inspector,
+html.embed .stage-note {
+  display: none;
+}
+
+html.embed .bench {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+html.embed .stage {
+  flex: 1;
+  justify-content: center;
+  padding: 16px 12px;
+  overflow: hidden;
+}
+
+html.embed .phone {
+  height: min(780px, calc(100vh - 32px));
+  min-height: 0;
+}
+
+/* Design mode: a click picks the element under it, nothing on the phone reacts */
+
+html.design .sheet,
+html.design .sheet input,
+html.design .sheet textarea,
+html.design .sheet select,
+html.design .sheet button,
+html.design .sheet label,
+html.design .sheet a {
+  cursor: default;
+}
+
+html.design .sheet [data-path] {
+  outline: 1px dashed transparent;
+  outline-offset: 3px;
+  border-radius: 6px;
+  transition: outline-color 0.12s ease;
+}
+
+html.design .sheet [data-path]:hover:not(:has([data-path]:hover)) {
+  outline-color: var(--cta);
+}
+
+html.design .sheet [data-path].is-selected,
+html.design .sheet [data-path].is-selected:hover {
+  outline: 2px solid var(--cta);
+  outline-offset: 3px;
+}

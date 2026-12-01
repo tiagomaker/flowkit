@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `flowkit studio [file]`: a visual editor for Flow JSON and YAML files. It has a screen list
+  with the route between screens, a layers tree with drag and drop, a component palette that
+  knows what the Flow version and the screen allow, a click-to-select phone canvas with Design
+  and Try it modes, and an inspector for properties, actions, payloads and screen data. The
+  validator runs on every change. Saves are automatic and detect changes made by other
+  programs. It also has undo and redo, keyboard shortcuts, JSON export and import, and
+  "Copy as TypeScript", which writes the Flow with the `defineFlow` builders.
+
 ## [0.1.0] - 2026-12-01
 
 ### Added

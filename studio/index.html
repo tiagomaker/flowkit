@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>flowkit studio</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='7' y='2' width='18' height='28' rx='4' fill='%232a2f33'/%3E%3Crect x='9.5' y='5' width='13' height='20' rx='1.5' fill='%23fff'/%3E%3Ccircle cx='16' cy='11' r='2' fill='%231e7f55'/%3E%3Crect x='15.25' y='12' width='1.5' height='7' fill='%231e7f55'/%3E%3Ccircle cx='16' cy='20' r='2' fill='none' stroke='%231e7f55' stroke-width='1.5'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/studio.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <strong>flowkit studio</strong>
+        <span class="file" id="file-name"></span>
+        <span class="status" id="status" role="status" aria-live="polite"></span>
+      </div>
+
+      <div class="top-group">
+        <button type="button" class="icon-btn" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5 3.5 9l4 4M4 9h8a4.5 4.5 0 0 1 0 9h-2" /></svg>
+        </button>
+        <button type="button" class="icon-btn" id="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 5 4 4-4 4M16 9H8a4.5 4.5 0 0 0 0 9h2" /></svg>
+        </button>
+      </div>
+
+      <div class="mode">
+        <button type="button" id="mode-design" aria-pressed="true" title="Click an element on the phone to edit it">Design</button>
+        <button type="button" id="mode-try" aria-pressed="false" title="Use the Flow like a person would">Try it</button>
+      </div>
+
+      <div class="top-group grow">
+        <button type="button" class="problems-btn" id="problems-btn" aria-expanded="false" aria-controls="problems">
+          <span class="dot"></span><span id="problems-count">No problems</span>
+        </button>
+      </div>
+
+      <div class="top-group">
+        <button type="button" class="btn ghost" id="copy-ts">Copy as TypeScript</button>
+        <button type="button" class="btn ghost" id="export-json">Export JSON</button>
+        <button type="button" class="btn ghost" id="import-json">Import JSON</button>
+        <input type="file" id="import-file" accept=".json,application/json" hidden />
+        <button type="button" class="btn ghost icon-only" id="help-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
+        <button type="button" class="btn primary" id="save">Save</button>
+      </div>
+    </header>
+
+    <div class="banner" id="banner" hidden></div>
+
+    <main class="work">
+      <aside class="left" aria-label="Screens and components">
+        <section class="panel routes-panel">
+          <div class="panel-head">
+            <h2>Screens</h2>
+            <button type="button" class="btn small" id="add-screen">Add screen</button>
+          </div>
+          <ol class="route" id="route"></ol>
+          <button type="button" class="flow-link" id="flow-settings">Flow settings</button>
+        </section>
+
+        <section class="panel layers-panel">
+          <div class="panel-head">
+            <h2 id="layers-title">Layers</h2>
+            <span class="count" id="layers-count"></span>
+          </div>
+          <ul class="layers" id="layers" aria-labelledby="layers-title"></ul>
+        </section>
+
+        <section class="panel palette-panel">
+          <div class="panel-head">
+            <h2>Add component</h2>
+          </div>
+          <p class="hint" id="insert-hint"></p>
+          <div class="palette" id="palette"></div>
+        </section>
+      </aside>
+
+      <section class="center" aria-label="Phone canvas">
+        <iframe id="canvas" src="/canvas?embed=studio" title="Flow canvas"></iframe>
+      </section>
+
+      <aside class="right" aria-label="Properties">
+        <nav class="crumbs" id="crumbs" aria-label="Selection"></nav>
+        <div class="inspector" id="inspector"></div>
+      </aside>
+    </main>
+
+    <section class="problems" id="problems" hidden aria-label="Problems">
+      <div class="panel-head">
+        <h2>Problems</h2>
+        <button type="button" class="icon-btn" id="problems-close" aria-label="Close problems">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg>
+        </button>
+      </div>
+      <ul class="problem-list" id="problem-list"></ul>
+    </section>
+
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
+    <dialog class="dialog" id="help">
+      <h2>Keyboard shortcuts</h2>
+      <dl class="keys">
+        <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Undo</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd></dt><dd>Redo</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>S</kbd></dt><dd>Save now</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>D</kbd></dt><dd>Duplicate the component</dd>
+        <dt><kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Move the component or screen</dd>
+        <dt><kbd>Delete</kbd></dt><dd>Delete the component or screen</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Select the screen</dd>
+        <dt><kbd>?</kbd></dt><dd>Show this list</dd>
+      </dl>
+      <form method="dialog"><button type="submit" class="btn primary">Close</button></form>
+    </dialog>
+
+    <dialog class="dialog wide" id="code">
+      <h2>TypeScript</h2>
+      <p class="hint">The same Flow written with the <code>wa-flowkit</code> builders. It is copied to the clipboard.</p>
+      <pre id="code-text"></pre>
+      <form method="dialog"><button type="submit" class="btn primary">Close</button></form>
+    </dialog>
+
+    <div class="fatal" id="fatal" hidden>
+      <div>
+        <h1 id="fatal-title">The Flow file cannot be opened</h1>
+        <p id="fatal-text"></p>
+        <button type="button" class="btn primary" id="fatal-reload">Reload</button>
+      </div>
+    </div>
+
+    <script type="module" src="/studio.js"></script>
+  </body>
+</html>
