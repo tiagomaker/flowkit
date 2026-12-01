@@ -1,12 +1,11 @@
 import { type FSWatcher, watch } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
-import { basename, dirname, extname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { type LoadedFlow, loadFlow } from "../flow/load.js";
 import { routingGraph } from "../flow/routing.js";
 import type { FlowJSON } from "../flow/types.js";
 import { type Diagnostic, validateFlow } from "../validate/index.js";
+import { describe, listen, notFound, readBody, send, serveFile, shutdown } from "./http.js";
 
 export interface DevServerOptions {
   /** Absolute path of the Flow file. */
@@ -49,39 +48,6 @@ const STATIC: Record<string, string> = {
   "/app.js": "app.js",
   "/app.css": "app.css",
 };
-
-const MIME: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-};
-
-const MAX_BODY = 1024 * 1024;
-
-function send(res: ServerResponse, status: number, body: unknown): void {
-  const text = JSON.stringify(body);
-  res.writeHead(status, {
-    "content-type": "application/json; charset=utf-8",
-    "cache-control": "no-store",
-  });
-  res.end(text);
-}
-
-async function readBody(req: IncomingMessage): Promise<string> {
-  let size = 0;
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) {
-    const buf = chunk as Buffer;
-    size += buf.length;
-    if (size > MAX_BODY) throw new Error("Request body too large");
-    chunks.push(buf);
-  }
-  return Buffer.concat(chunks).toString("utf8");
-}
-
-function describe(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 /**
  * Serves the phone preview for one Flow file, reloads it on save and runs its `endpoint`
@@ -163,22 +129,8 @@ export async function startDevServer(options: DevServerOptions): Promise<DevServ
 
   async function serveStatic(path: string, res: ServerResponse): Promise<void> {
     const file = STATIC[path];
-    if (!file) {
-      res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("Not found");
-      return;
-    }
-    try {
-      const content = await readFile(join(options.previewDir, file));
-      res.writeHead(200, {
-        "content-type": MIME[extname(file)] ?? "application/octet-stream",
-        "cache-control": "no-store",
-      });
-      res.end(content);
-    } catch {
-      res
-        .writeHead(500, { "content-type": "text/plain; charset=utf-8" })
-        .end("Preview app missing");
-    }
+    if (!file) return notFound(res);
+    await serveFile(res, join(options.previewDir, file), "Preview app missing");
   }
 
   const server = createServer((req, res) => {
@@ -229,23 +181,16 @@ export async function startDevServer(options: DevServerOptions): Promise<DevServ
     watchers.push(watcher);
   }
 
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(options.port ?? 4545, options.host ?? "127.0.0.1", () => resolve());
-  });
-  const address = server.address() as AddressInfo;
-  const host = address.family === "IPv6" ? `[${address.address}]` : address.address;
-  const shownHost = host === "0.0.0.0" || host === "[::]" ? "localhost" : host;
+  const href = await listen(server, options.port ?? 4545, options.host ?? "127.0.0.1");
 
   return {
-    url: `http://${shownHost}:${address.port}`,
+    url: href,
     reload,
     async close() {
       for (const w of watchers) w.close();
       for (const client of clients) client.end();
       clients.clear();
-      server.closeAllConnections();
-      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await shutdown(server);
     },
   };
 }

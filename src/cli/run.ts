@@ -7,12 +7,14 @@ import { dev } from "./commands/dev.js";
 import { init } from "./commands/init.js";
 import { keys } from "./commands/keys.js";
 import { list, publish, send } from "./commands/manage.js";
+import { studio } from "./commands/studio.js";
 import { validate } from "./commands/validate.js";
 import { CliError, type Io, packageVersion, paint } from "./util.js";
 
 export const COMMANDS: readonly Command[] = [
   init,
   dev,
+  studio,
   validate,
   build,
   deploy,

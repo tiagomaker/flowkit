@@ -19,6 +19,19 @@ const state = {
   flowToken: `flowkit-dev-${Math.random().toString(36).slice(2, 10)}`,
 };
 
+// Inside `flowkit studio` the preview is the canvas of an editor: it runs in an iframe at
+// /canvas?embed=studio, gets the Flow over postMessage and reports which element was picked.
+const EMBED = new URLSearchParams(location.search).get("embed") === "studio";
+const embed = {
+  /** Component object to its JSON pointer in the Flow, rebuilt for every Flow received. */
+  paths: new WeakMap(),
+  selected: null,
+  interactive: false,
+  reported: null,
+  revision: 0,
+};
+if (EMBED) document.documentElement.classList.add("embed");
+
 // ---------------------------------------------------------------------------------------------
 // Small helpers
 
@@ -809,7 +822,18 @@ function navigationList(_ctx, c) {
 }
 
 function renderChildren(ctx, children) {
-  return (Array.isArray(children) ? children : []).map((c) => renderComponent(ctx, c));
+  return (Array.isArray(children) ? children : []).map((c) => markPath(renderComponent(ctx, c), c));
+}
+
+/** In the studio, tags a rendered component with where it lives in the Flow JSON. */
+function markPath(node, component) {
+  if (!EMBED || !(node instanceof Element)) return node;
+  const path = embed.paths.get(component);
+  if (path) {
+    node.dataset.path = path;
+    if (path === embed.selected) node.classList.add("is-selected");
+  }
+  return node;
 }
 
 function renderComponent(ctx, c) {
@@ -931,15 +955,18 @@ function renderFooter(ctx, c) {
     c[key] ? h("span", { class: cls, text: display(evalDyn(c[key])) }) : h("span", { class: cls });
   const hasCaptions = c["left-caption"] || c["center-caption"] || c["right-caption"];
   return [
-    h("button", {
-      type: "button",
-      class: "foot-button",
-      "data-key": "footer",
-      disabled: !complete || !enabled || state.busy,
-      title: complete ? undefined : "Fill in the required fields first",
-      text: display(evalDyn(c.label)),
-      onclick: () => runAction(c["on-click-action"]),
-    }),
+    markPath(
+      h("button", {
+        type: "button",
+        class: "foot-button",
+        "data-key": "footer",
+        disabled: !complete || !enabled || state.busy,
+        title: complete ? undefined : "Fill in the required fields first",
+        text: display(evalDyn(c.label)),
+        onclick: () => runAction(c["on-click-action"]),
+      }),
+      c,
+    ),
     hasCaptions
       ? h(
           "div",
@@ -1051,6 +1078,7 @@ function render() {
     }
   }
   renderMap();
+  if (EMBED) reportScreen();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1508,5 +1536,124 @@ for (const button of document.querySelectorAll("#mode button")) {
   });
 }
 
-await refresh({ initial: true });
-connect();
+// ---------------------------------------------------------------------------------------------
+// Studio canvas: the Flow arrives over postMessage from the editor that embeds this page
+
+const pointer = (...parts) =>
+  parts.map((p) => `/${String(p).replaceAll("~", "~0").replaceAll("/", "~1")}`).join("");
+
+function indexPaths(flow) {
+  embed.paths = new WeakMap();
+  const visit = (children, base) => {
+    if (!Array.isArray(children)) return;
+    children.forEach((c, i) => {
+      if (!c || typeof c !== "object") return;
+      const path = `${base}${pointer(i)}`;
+      embed.paths.set(c, path);
+      visit(c.children, `${path}/children`);
+      visit(c.then, `${path}/then`);
+      visit(c.else, `${path}/else`);
+      if (c.cases && typeof c.cases === "object") {
+        for (const [key, list] of Object.entries(c.cases)) {
+          visit(list, `${path}${pointer("cases", key)}`);
+        }
+      }
+    });
+  };
+  (flow?.screens ?? []).forEach((screen, i) => {
+    visit(screen?.layout?.children, `${pointer("screens", i)}/layout/children`);
+  });
+}
+
+function toParent(message) {
+  if (window.parent !== window) window.parent.postMessage(message, location.origin);
+}
+
+function reportScreen() {
+  const id = state.done ? null : (current()?.id ?? null);
+  if (id === embed.reported) return;
+  embed.reported = id;
+  toParent({ type: "screen", id });
+}
+
+/** Opens `id` with its example data, keeping what was typed when it is already on screen. */
+function showScreen(id) {
+  const screen = findScreen(id);
+  if (!screen) return start();
+  const form = current()?.id === id ? current().form : {};
+  state.stack = [{ id, data: exampleData(screen), form }];
+  state.visited = new Set([id]);
+  state.done = null;
+  state.banner = null;
+  embed.reported = id;
+  render();
+}
+
+function receiveFlow(message) {
+  const json = message.json && typeof message.json === "object" ? message.json : null;
+  state.flow = {
+    name: message.name ?? "flow",
+    json,
+    routes: message.routes ?? {},
+    diagnostics: Array.isArray(message.diagnostics) ? message.diagnostics : [],
+    hasEndpoint: false,
+    version: ++embed.revision,
+  };
+  indexPaths(json);
+  embed.selected = typeof message.selected === "string" ? message.selected : null;
+  const wasInteractive = embed.interactive;
+  embed.interactive = Boolean(message.interactive);
+  document.documentElement.classList.toggle("design", !embed.interactive);
+  const wanted = typeof message.screen === "string" ? message.screen : screens()[0]?.id;
+
+  if (!embed.interactive) {
+    showScreen(wanted);
+    return;
+  }
+  const intact = state.stack.length > 0 && state.stack.every((e) => findScreen(e.id));
+  if (!wasInteractive || !intact) {
+    // Try mode starts where the designer was looking, like opening a screen in flowkit dev.
+    state.done = null;
+    state.stack = [];
+    state.visited = new Set();
+    if (findScreen(wanted)) push(wanted, exampleData(findScreen(wanted)));
+    embed.reported = wanted;
+    render();
+  } else if (wanted && wanted !== current()?.id && wanted !== embed.reported) {
+    openScreen(wanted);
+  } else {
+    render();
+  }
+}
+
+function pick(event) {
+  if (!EMBED || embed.interactive) return;
+  const sheet = $("sheet");
+  if (!sheet.contains(event.target)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.type !== "click") return;
+  const hit = event.target.closest("[data-path]");
+  const index = screens().findIndex((s) => s.id === current()?.id);
+  const path = hit?.dataset.path ?? (index >= 0 ? pointer("screens", index) : null);
+  toParent({ type: "select", path, screen: current()?.id ?? null });
+}
+
+if (EMBED) {
+  // Capture phase, so a click in design mode picks an element instead of using it.
+  for (const type of ["click", "mousedown", "pointerdown", "dblclick", "change"]) {
+    document.addEventListener(type, pick, true);
+  }
+  document.addEventListener("focusin", (event) => {
+    if (!embed.interactive && $("sheet").contains(event.target)) event.target.blur();
+  });
+  window.addEventListener("message", (event) => {
+    if (event.source !== window.parent || event.origin !== location.origin) return;
+    const message = event.data;
+    if (message?.type === "flow") receiveFlow(message);
+  });
+  toParent({ type: "ready" });
+} else {
+  await refresh({ initial: true });
+  connect();
+}

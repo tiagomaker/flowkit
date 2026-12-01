@@ -17,6 +17,7 @@ describe("flowkit (global)", () => {
     for (const name of [
       "init",
       "dev",
+      "studio",
       "validate",
       "build",
       "deploy",
@@ -274,5 +275,56 @@ describe("flowkit list", () => {
     const io = captureIo({ env: ENV, fetch: mockFetch(() => [200, { data: [] }]).fetch });
     expect(await run(["list"], io)).toBe(0);
     expect(io.stdoutText).toContain("flowkit deploy flow.ts");
+  });
+});
+
+describe("flowkit studio", () => {
+  let dir: string;
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), "flowkit-studio-cli-"));
+  });
+  afterEach(() => rm(dir, { recursive: true, force: true }));
+
+  const stopped = () => {
+    const controller = new AbortController();
+    controller.abort();
+    return controller.signal;
+  };
+
+  it("creates a valid starter Flow and serves it", async () => {
+    const opened: string[] = [];
+    const io = captureIo({ cwd: dir, signal: stopped(), open: (url) => opened.push(url) });
+    expect(await run(["studio", "--port", "0"], io)).toBe(0);
+    expect(io.stderrText).toContain("Created flow.json with a starter Flow");
+    expect(io.stderrText).toMatch(/flowkit studio flow\.json/);
+    expect(opened).toHaveLength(1);
+    expect(opened[0]).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+
+    const check = captureIo({ cwd: dir });
+    expect(await run(["validate", "flow.json"], check)).toBe(0);
+  });
+
+  it("writes the starter as YAML for a .yaml file and leaves existing files alone", async () => {
+    const io = captureIo({ cwd: dir, signal: stopped() });
+    expect(await run(["studio", "flow.yaml", "-p", "0", "--no-open"], io)).toBe(0);
+    const yaml = await readFile(join(dir, "flow.yaml"), "utf8");
+    expect(yaml).toContain("id: WELCOME");
+
+    await writeFile(join(dir, "flow.yaml"), yaml.replace("Hi there", "Hello"));
+    const again = captureIo({ cwd: dir, signal: stopped() });
+    expect(await run(["studio", "flow.yaml", "-p", "0", "--no-open"], again)).toBe(0);
+    expect(again.stderrText).not.toContain("Created");
+    expect(await readFile(join(dir, "flow.yaml"), "utf8")).toContain("Hello");
+  });
+
+  it("refuses builder code and bad ports", async () => {
+    const code = captureIo({ cwd: dir });
+    expect(await run(["studio", "flow.ts"], code)).toBe(2);
+    expect(code.stderrText).toContain("Copy as TypeScript");
+    expect(existsSync(join(dir, "flow.ts"))).toBe(false);
+
+    const port = captureIo({ cwd: dir });
+    expect(await run(["studio", "--port", "huge"], port)).toBe(2);
+    expect(existsSync(join(dir, "flow.json"))).toBe(false);
   });
 });
