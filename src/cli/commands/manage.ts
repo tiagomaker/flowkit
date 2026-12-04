@@ -114,7 +114,7 @@ Options:
   --screen <id>          Open on this screen (navigate). Without it the Flow calls your
                          endpoint's INIT (data_exchange)
   --data <json>          Initial data for --screen
-  --token <token>        flow_token (default: a random one)
+  --token <token>        flow_token (default: none is sent; WhatsApp then uses "unused")
   --phone-number-id <id> Sending number (default: $WA_PHONE_NUMBER_ID)
   --waba <id>            To look the Flow up by name (default: $WA_WABA_ID)
   -h, --help             Show this help`,

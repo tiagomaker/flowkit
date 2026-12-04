@@ -93,6 +93,17 @@ describe("ui", () => {
     expect(form).toMatchObject({ "init-values": { firstName: "Ana" } });
   });
 
+  it("resolves a ref given as a Form's init values or error messages", () => {
+    const form = ui.form("f", [], { initValues: $data.init, errorMessages: $data.errors });
+    expect(form).toEqual({
+      type: "Form",
+      name: "f",
+      children: [],
+      "init-values": "${data.init}",
+      "error-messages": "${data.errors}",
+    });
+  });
+
   it("builds If and Switch", () => {
     const shown = [ui.body("Adult")];
     expect(ui.if(`${$form.age} > 17`, shown)).toEqual({

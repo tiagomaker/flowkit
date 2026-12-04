@@ -661,9 +661,26 @@ function datePicker(ctx, c) {
   const unavailable = (evalDyn(c["unavailable-dates"]) ?? []).map(toIsoDate);
   const value = ctx.entry.form[c.name];
   const blocked = value && unavailable.includes(value);
-  const error = blocked ? "This date is not available." : errorFor(ctx, c);
   const range = c.type === "CalendarPicker" && c.mode === "range";
-  track(ctx, c, (v) => (range ? Boolean(v?.["start-date"] && v?.["end-date"]) : !isEmpty(v)));
+  // In range mode `required`, `helper-text` and `error-message` may be set per date.
+  const perDate = (prop) => {
+    const set = evalDyn(c[prop]);
+    return range && set && typeof set === "object" ? set : null;
+  };
+  const requiredEnds = perDate("required");
+  const helpEnds = perDate("helper-text");
+  const errorEnds = perDate("error-message");
+  const error = blocked ? "This date is not available." : errorEnds ? "" : errorFor(ctx, c);
+  const needed = ["start-date", "end-date"].filter(
+    (key) => !requiredEnds || evalDyn(requiredEnds[key]) === true,
+  );
+  if (requiredEnds) {
+    if (needed.length) {
+      ctx.required.push({ name: c.name, check: (v) => needed.every((key) => Boolean(v?.[key])) });
+    }
+  } else {
+    track(ctx, c, (v) => (range ? Boolean(v?.["start-date"] && v?.["end-date"]) : !isEmpty(v)));
+  }
   const pick = (next) => {
     const previous = ctx.entry.form[c.name];
     setField(c.name, next);
@@ -681,27 +698,24 @@ function datePicker(ctx, c) {
       pick(Object.keys(next).length ? next : undefined);
     };
     label = c.title ?? "";
+    const end = (key, fallback, inputKey) =>
+      h(
+        "label",
+        { class: `field${errorEnds?.[key] ? " invalid" : ""}` },
+        h("span", { class: "field-label", text: display(evalDyn(labels[key] ?? fallback)) }),
+        dateInput(ctx, c, inputKey, current[key], part(key)),
+        helpEnds?.[key]
+          ? h("span", { class: "field-help", text: display(evalDyn(helpEnds[key])) })
+          : null,
+        errorEnds?.[key]
+          ? h("span", { class: "field-error", text: display(evalDyn(errorEnds[key])) })
+          : null,
+      );
     control = h(
       "div",
       { class: "calendar-range" },
-      h(
-        "label",
-        { class: "field" },
-        h("span", {
-          class: "field-label",
-          text: display(evalDyn(labels["start-date"] ?? "Start date")),
-        }),
-        dateInput(ctx, c, `${c.name}:start`, current["start-date"], part("start-date")),
-      ),
-      h(
-        "label",
-        { class: "field" },
-        h("span", {
-          class: "field-label",
-          text: display(evalDyn(labels["end-date"] ?? "End date")),
-        }),
-        dateInput(ctx, c, `${c.name}:end`, current["end-date"], part("end-date")),
-      ),
+      end("start-date", "Start date", `${c.name}:start`),
+      end("end-date", "End date", `${c.name}:end`),
     );
   } else {
     control = dateInput(ctx, c, c.name, value, pick);
@@ -709,12 +723,12 @@ function datePicker(ctx, c) {
   return h(
     range ? "div" : "label",
     { class: `field${c.type === "CalendarPicker" ? " calendar" : ""}${error ? " invalid" : ""}` },
-    label ? labelText(label, c.required) : null,
+    label ? labelText(label, requiredEnds ? needed.length > 0 : c.required) : null,
     c.description
       ? h("span", { class: "field-help", text: display(evalDyn(c.description)) })
       : null,
     control,
-    c["helper-text"]
+    c["helper-text"] && !helpEnds
       ? h("span", { class: "field-help", text: display(evalDyn(c["helper-text"])) })
       : null,
     error ? h("span", { class: "field-error", text: error }) : null,

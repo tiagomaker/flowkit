@@ -1,7 +1,7 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { type DevServer, startDevServer } from "../src/dev/server.js";
 import { generateKeyPair } from "../src/endpoint/index.js";
 import { ALIAS, repoPath } from "./helpers.js";
@@ -149,6 +149,95 @@ describe("dev server with a broken Flow file", () => {
     expect(fixed.error).toBeUndefined();
     expect(fixed.diagnostics).toEqual([]);
   });
+});
+
+describe("dev server on a port that is taken", () => {
+  it("fails without leaving a file watcher behind", async () => {
+    const file = repoPath("templates/nps/flow.ts");
+    const first = await serve(file);
+    const watchers = () =>
+      process.getActiveResourcesInfo().filter((name) => name === "FSEventWrap").length;
+    const before = watchers();
+    try {
+      await expect(
+        startDevServer({
+          file,
+          port: Number(new URL(first.url).port),
+          previewDir: repoPath("preview"),
+          alias: ALIAS,
+        }),
+      ).rejects.toMatchObject({ code: "EADDRINUSE" });
+      // An open watcher would keep `flowkit dev` running after it reported the error.
+      expect(watchers()).toBe(before);
+    } finally {
+      await first.close();
+    }
+  });
+});
+
+describe("dev server watching the Flow file", () => {
+  let dir: string;
+  let file: string;
+  let server: DevServer;
+  const flowTitled = (title: string) =>
+    JSON.stringify({
+      version: "7.3",
+      screens: [
+        {
+          id: "HELLO",
+          title,
+          terminal: true,
+          success: true,
+          layout: {
+            type: "SingleColumnLayout",
+            children: [
+              {
+                type: "Footer",
+                label: "Done",
+                "on-click-action": { name: "complete", payload: {} },
+              },
+            ],
+          },
+        },
+      ],
+    });
+  const titleBecomes = (title: string) =>
+    vi.waitFor(
+      async () => {
+        const state = (await (await fetch(`${server.url}/api/flow`)).json()) as {
+          json?: { screens: Array<{ title: string }> };
+        };
+        expect(state.json?.screens[0]?.title).toBe(title);
+      },
+      { timeout: 8000, interval: 50 },
+    );
+
+  beforeAll(async () => {
+    dir = await mkdtemp(join(tmpdir(), "flowkit-dev-"));
+    file = join(dir, "flow.json");
+    await writeFile(file, flowTitled("One"));
+    server = await startDevServer({
+      file,
+      port: 0,
+      previewDir: repoPath("preview"),
+      alias: ALIAS,
+    });
+  });
+  afterAll(async () => {
+    await server.close();
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("reloads on an in-place write that follows an atomic save", async () => {
+    await titleBecomes("One");
+    // An atomic save: write a sibling file, then rename it over the Flow.
+    await writeFile(`${file}.tmp`, flowTitled("Two"));
+    await rename(`${file}.tmp`, file);
+    await titleBecomes("Two");
+    // On Linux the directory watcher alone no longer sees this file after the rename.
+    await writeFile(file, flowTitled("Three"));
+    await titleBecomes("Three");
+  }, 30_000);
 });
 
 const JSON_FLOW = `export default {

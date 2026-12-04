@@ -19,6 +19,19 @@ Flows with a data endpoint encrypt every request with your business public key.
   status     Show the key registered for a phone number and its signature status
              --phone-number-id <id>  Default: $WA_PHONE_NUMBER_ID`;
 
+/** The public half of `FLOW_PRIVATE_KEY`. */
+function publicKeyFromEnv(io: Io): string {
+  try {
+    return publicKeyFromPrivate(
+      loadPrivateKey(io.env.FLOW_PRIVATE_KEY ?? "", io.env.FLOW_PASSPHRASE || undefined),
+    );
+  } catch {
+    throw new CliError("Could not load FLOW_PRIVATE_KEY.", {
+      hint: "Check that it holds the PEM private key and that FLOW_PASSPHRASE matches it.",
+    });
+  }
+}
+
 async function generate(args: string[], io: Io): Promise<number> {
   const { values } = parse("keys", args, {
     out: { type: "string" },
@@ -74,9 +87,7 @@ async function upload(args: string[], io: Io): Promise<number> {
       throw new CliError(`Could not read ${values["public-key"]}.`);
     }
   } else if (io.env.FLOW_PRIVATE_KEY) {
-    pem = publicKeyFromPrivate(
-      loadPrivateKey(io.env.FLOW_PRIVATE_KEY, io.env.FLOW_PASSPHRASE || undefined),
-    );
+    pem = publicKeyFromEnv(io);
   } else {
     throw new CliError("No public key found.", {
       hint: "Run `flowkit keys generate`, pass --public-key, or set FLOW_PRIVATE_KEY.",
@@ -114,9 +125,7 @@ async function status(args: string[], io: Io): Promise<number> {
     `${valid ? p.green("✓") : p.red("✗")} Signature ${res.business_public_key_signature_status ?? "UNKNOWN"}\n${res.business_public_key.trim()}\n`,
   );
   if (io.env.FLOW_PRIVATE_KEY) {
-    const mine = publicKeyFromPrivate(
-      loadPrivateKey(io.env.FLOW_PRIVATE_KEY, io.env.FLOW_PASSPHRASE || undefined),
-    );
+    const mine = publicKeyFromEnv(io);
     const same = mine.replace(/\s/g, "") === res.business_public_key.replace(/\s/g, "");
     io.stdout(
       same

@@ -95,8 +95,19 @@ export interface DatePickerOptions extends InputCommon {
   onSelectAction?: FlowAction;
 }
 
-export interface CalendarPickerOptions extends Omit<InputCommon, "label"> {
+/** A value per end of a `range` CalendarPicker: `{ startDate, endDate }`. */
+export interface DateRange<T> {
+  startDate?: T;
+  endDate?: T;
+}
+
+export interface CalendarPickerOptions
+  extends Omit<InputCommon, "label" | "required" | "helperText" | "errorMessage"> {
   label: Text | { startDate: Text; endDate: Text };
+  /** In `range` mode, `{ startDate, endDate }` sets each end separately. */
+  required?: Dyn<boolean> | DateRange<Dyn<boolean>>;
+  helperText?: Text | DateRange<Text>;
+  errorMessage?: Text | DateRange<Text>;
   mode?: "single" | "range";
   title?: Text;
   description?: Text;

@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { request as httpRequest } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import ts from "typescript";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { generateKeyPair } from "../src/endpoint/index.js";
 import { loadFlow } from "../src/flow/load.js";
@@ -28,6 +29,24 @@ async function roundTrip(json: FlowJSON, name?: string) {
   await writeFile(file, code);
   const loaded = await loadFlow(file, { alias: ALIAS });
   return { code, loaded };
+}
+
+/** Type errors of a generated module, checked against the sources as a project would. */
+function typeErrors(file: string): string[] {
+  const program = ts.createProgram([file], {
+    strict: true,
+    noEmit: true,
+    skipLibCheck: true,
+    target: ts.ScriptTarget.ES2023,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    allowImportingTsExtensions: true,
+    types: ["node"],
+    paths: { "wa-flowkit": [repoPath("src/index.ts")] },
+  });
+  return ts
+    .getPreEmitDiagnostics(program)
+    .map((d) => ts.flattenDiagnosticMessageText(d.messageText, "\n"));
 }
 
 describe("flowToTypeScript", () => {
@@ -139,6 +158,116 @@ describe("flowToTypeScript", () => {
     const { loaded } = await roundTrip(json);
     expect(loaded.json).toEqual(json);
   });
+
+  it("writes nested props the way the builders are typed", async () => {
+    const json: FlowJSON = {
+      version: "7.3",
+      screens: [
+        {
+          id: "MENU",
+          title: "Menu",
+          layout: {
+            type: "SingleColumnLayout",
+            children: [
+              {
+                type: "NavigationList",
+                name: "menu",
+                "list-items": [
+                  {
+                    id: "stay",
+                    "main-content": { title: "Book a stay", metadata: "2 min" },
+                    start: { image: "iVBORw0KGgo=", "alt-text": "A bed" },
+                    end: { title: "From $80" },
+                    "on-click-action": {
+                      name: "navigate",
+                      next: { type: "screen", name: "STAY" },
+                      payload: {},
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+        {
+          id: "STAY",
+          title: "Stay",
+          terminal: true,
+          data: {
+            init: {
+              type: "object",
+              properties: { guest: { type: "string" } },
+              __example__: { guest: "Ana" },
+            },
+          },
+          layout: {
+            type: "SingleColumnLayout",
+            children: [
+              {
+                type: "ImageCarousel",
+                images: [
+                  { src: "iVBORw0KGgo=", "alt-text": "The room" },
+                  { src: "iVBORw0KGgo=", "alt-text": "The view" },
+                ],
+              },
+              {
+                type: "Form",
+                name: "form",
+                "init-values": "${data.init}",
+                children: [
+                  { type: "TextInput", name: "guest", label: "Guest" },
+                  {
+                    type: "CalendarPicker",
+                    name: "dates",
+                    mode: "range",
+                    label: { "start-date": "Check-in", "end-date": "Check-out" },
+                    "helper-text": { "start-date": "From 3 pm", "end-date": "Until 11 am" },
+                    "error-message": { "start-date": "Pick a check-in date" },
+                    required: { "start-date": true, "end-date": false },
+                  },
+                  {
+                    type: "Footer",
+                    label: "Book",
+                    "on-click-action": {
+                      name: "complete",
+                      payload: { "guest-name": "${form.guest}", dates: "${form.dates}" },
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const { code, loaded } = await roundTrip(json);
+    expect(loaded.json).toEqual(json);
+    expect(code).toContain('mainContent: { title: "Book a stay", metadata: "2 min" }');
+    expect(code).toContain('label: { startDate: "Check-in", endDate: "Check-out" }');
+    // Payload keys are the Flow author's own and stay as written.
+    expect(code).toContain('"guest-name": $form.guest');
+    expect(typeErrors(join(dir, `flow${counter}.ts`))).toEqual([]);
+  }, 60_000);
+
+  it("keeps a data model without examples instead of dropping it", async () => {
+    const json = {
+      version: "7.3",
+      screens: [
+        {
+          id: "ONLY",
+          title: "Only",
+          terminal: true,
+          data: { name: { type: "string" } },
+          layout: {
+            type: "SingleColumnLayout",
+            children: [{ type: "TextBody", text: "${data.name}" }],
+          },
+        },
+      ],
+    } as unknown as FlowJSON;
+    const { loaded } = await roundTrip(json);
+    expect(loaded.json).toEqual(json);
+  });
 });
 
 describe("studio server", () => {
@@ -209,6 +338,26 @@ describe("studio server", () => {
     });
     expect(stale.status).toBe(409);
     expect((await stale.json()).etag).toBe(result.etag);
+  });
+
+  it("refuses a stale save when the file on disk no longer parses", async () => {
+    const { etag } = await (await fetch(`${server.url}/api/doc`)).json();
+    const broken = '{ "version": "7.3", "screens": [ oops';
+    await writeFile(file, broken);
+    const stale = await api("/api/doc", {
+      method: "PUT",
+      body: JSON.stringify({ json: flow, etag }),
+    });
+    expect(stale.status).toBe(409);
+    expect(await readFile(file, "utf8")).toBe(broken);
+
+    // "Keep mine" in the editor saves again with the etag of what is on disk.
+    const kept = await api("/api/doc", {
+      method: "PUT",
+      body: JSON.stringify({ json: flow, etag: (await stale.json()).etag }),
+    });
+    expect(kept.status).toBe(200);
+    expect(JSON.parse(await readFile(file, "utf8"))).toEqual(flow);
   });
 
   it("validates and generates TypeScript without touching the file", async () => {
