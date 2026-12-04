@@ -104,11 +104,6 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
   const anyHost = bindHost === "0.0.0.0" || bindHost === "::";
   let writing: Promise<unknown> = Promise.resolve();
 
-  async function readDoc(): Promise<{ text: string; json: unknown }> {
-    const text = await readFile(file, "utf8");
-    return { text, json: yaml ? parseYaml(text) : JSON.parse(text) };
-  }
-
   function serialize(json: unknown): string {
     return yaml ? stringifyYaml(json, { lineWidth: 0 }) : `${JSON.stringify(json, null, 2)}\n`;
   }
@@ -147,9 +142,10 @@ export async function startStudioServer(options: StudioServerOptions): Promise<S
     }
     // Serialize writes so two quick saves cannot interleave their read-compare-write.
     const job = writing.then(async () => {
+      // Compare the raw text: a file that no longer parses was still changed by someone else.
       let current: string | undefined;
       try {
-        current = (await readDoc()).text;
+        current = await readFile(file, "utf8");
       } catch {
         current = undefined; // deleted or unreadable: let the save recreate it
       }

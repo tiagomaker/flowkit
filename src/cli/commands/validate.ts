@@ -1,5 +1,6 @@
 import { relative } from "node:path";
 import { FlowLoadError, loadFlow } from "../../flow/load.js";
+import { isKnownVersion, KNOWN_VERSIONS } from "../../flow/versions.js";
 import { formatDiagnostics, validateFlow } from "../../validate/index.js";
 import { type Command, parse } from "../command.js";
 import { abs, CliError, paint } from "../util.js";
@@ -29,6 +30,12 @@ Options:
     });
     if (positionals.length === 0) {
       throw new CliError("No Flow file given.", { hint: "flowkit validate flow.ts", exitCode: 2 });
+    }
+    if (values.target !== undefined && !isKnownVersion(values.target)) {
+      throw new CliError(`Unknown Flow JSON version "${values.target}" for --target.`, {
+        hint: `Known versions: ${KNOWN_VERSIONS.join(", ")}.`,
+        exitCode: 2,
+      });
     }
     const p = paint(io.color);
     const report: Array<Record<string, unknown>> = [];

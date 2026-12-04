@@ -18,7 +18,13 @@ export function kebab(key: string): string {
 }
 
 /** Keys whose object values hold user-chosen keys (field names, case values) that must be kept. */
-const VERBATIM_KEYS = new Set(["payload", "init-values", "error-messages", "cases", "__example__"]);
+export const VERBATIM_KEYS = new Set([
+  "payload",
+  "init-values",
+  "error-messages",
+  "cases",
+  "__example__",
+]);
 
 /**
  * Converts builder input into Flow JSON: drops `undefined`, resolves refs to `${...}` strings and,
@@ -34,7 +40,11 @@ export function toJson(value: unknown, mode: "kebab" | "verbatim" = "kebab"): un
     if (child === undefined) continue;
     const key = mode === "kebab" ? kebab(rawKey) : rawKey;
     if (VERBATIM_KEYS.has(key)) {
-      out[key] = isPlainObject(child) ? toJsonVerbatimKeys(child, mode) : toJson(child, mode);
+      // A ref (`initValues: $data.init`) is a proxy over a bare object: resolve it, don't walk it.
+      out[key] =
+        isPlainObject(child) && !isRef(child)
+          ? toJsonVerbatimKeys(child, mode)
+          : toJson(child, mode);
     } else {
       out[key] = toJson(child, mode);
     }

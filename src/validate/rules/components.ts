@@ -133,8 +133,20 @@ function checkProps(
         opts,
       );
     }
+    // The per-date form has its own check in checkSpecifics.
+    if (isRangeRequired(node, key, value)) continue;
     checkValue(ctx, info, value, prop, propPath, `\`${key}\``);
   }
+}
+
+/** `required: { "start-date": true, "end-date": false }` on a CalendarPicker in range mode. */
+function isRangeRequired(node: FlowComponent, key: string, value: unknown): boolean {
+  return (
+    node.type === "CalendarPicker" &&
+    node.mode === "range" &&
+    key === "required" &&
+    isPlainObject(value)
+  );
 }
 
 /** Type, enum, length and range checks for a static value. Dynamic values are skipped. */
@@ -442,6 +454,20 @@ function checkSpecifics(ctx: Context, info: ScreenInfo, visit: Visit): void {
     case "NavigationList":
       checkNavigationListItems(ctx, info, node, path);
       break;
+    case "CalendarPicker": {
+      if (!isRangeRequired(node, "required", node.required)) break;
+      for (const [key, value] of Object.entries(node.required as Record<string, unknown>)) {
+        if (typeof value !== "boolean" && !isDynamic(value)) {
+          r.error(
+            "INVALID_PROPERTY_TYPE",
+            `${path}/required/${escapePointer(key)}`,
+            `\`required.${key}\` must be a boolean, got ${typeOf(value)}.`,
+            opts,
+          );
+        }
+      }
+      break;
+    }
   }
 
   if (

@@ -84,6 +84,17 @@ describe("flowkit validate", () => {
       await rm(dir, { recursive: true, force: true });
     }
   });
+
+  it("exits 2 on a --target that is not a Flow JSON version", async () => {
+    const io = captureIo({ cwd: repoPath(".") });
+    expect(await run(["validate", "templates/nps/flow.ts", "--target", "9.9"], io)).toBe(2);
+    expect(io.stderrText).toContain('Unknown Flow JSON version "9.9" for --target.');
+    expect(io.stderrText).toContain("Known versions: 2.1, ");
+    expect(io.stdoutText).toBe("");
+
+    const known = captureIo({ cwd: repoPath(".") });
+    expect(await run(["validate", "templates/nps/flow.ts", "--target", "7.3"], known)).toBe(0);
+  });
 });
 
 describe("flowkit init", () => {
@@ -275,6 +286,53 @@ describe("flowkit list", () => {
     const io = captureIo({ env: ENV, fetch: mockFetch(() => [200, { data: [] }]).fetch });
     expect(await run(["list"], io)).toBe(0);
     expect(io.stdoutText).toContain("flowkit deploy flow.ts");
+  });
+});
+
+describe("flowkit send", () => {
+  const env = { ...ENV, WA_PHONE_NUMBER_ID: "phone-1" };
+  type Sent = { interactive: { action: { parameters: Record<string, unknown> } } };
+  const parameters = (call: RecordedCall | undefined) =>
+    (call?.body as Sent | undefined)?.interactive.action.parameters;
+
+  it("sends a flow_token only when --token is given, as its help says", async () => {
+    const api = mockFetch(() => [200, { messages: [{ id: "wamid.1" }] }]);
+    const io = captureIo({ env, fetch: api.fetch });
+    expect(await run(["send", "111", "--to", "5511999998888"], io)).toBe(0);
+    expect(io.stdoutText).toBe("wamid.1\n");
+    expect(parameters(api.calls[0])).toMatchObject({ flow_id: "111" });
+    expect(parameters(api.calls[0])).not.toHaveProperty("flow_token");
+
+    const withToken = captureIo({ env, fetch: api.fetch });
+    expect(await run(["send", "111", "--to", "5511999998888", "--token", "abc"], withToken)).toBe(
+      0,
+    );
+    expect(parameters(api.calls[1])).toMatchObject({ flow_token: "abc" });
+
+    const help = captureIo();
+    expect(await run(["send", "--help"], help)).toBe(0);
+    expect(help.stdoutText).toContain("flow_token (default: none is sent");
+  });
+});
+
+describe("flowkit keys", () => {
+  it("explains a FLOW_PRIVATE_KEY that does not load", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "flowkit-keys-"));
+    try {
+      const api = mockFetch(() => [200, { success: true }]);
+      const io = captureIo({
+        cwd: dir,
+        env: { ...ENV, WA_PHONE_NUMBER_ID: "phone-1", FLOW_PRIVATE_KEY: "garbage" },
+        fetch: api.fetch,
+      });
+      expect(await run(["keys", "upload"], io)).toBe(1);
+      expect(io.stderrText).toContain("Could not load FLOW_PRIVATE_KEY.");
+      expect(io.stderrText).toContain("FLOW_PASSPHRASE");
+      expect(io.stderrText).not.toContain("Unexpected error");
+      expect(api.calls).toEqual([]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 

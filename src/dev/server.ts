@@ -1,4 +1,4 @@
-import { type FSWatcher, watch } from "node:fs";
+import { type FSWatcher, type Stats, unwatchFile, watch, watchFile } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { basename, dirname, join } from "node:path";
 import { type LoadedFlow, loadFlow } from "../flow/load.js";
@@ -166,27 +166,43 @@ export async function startDevServer(options: DevServerOptions): Promise<DevServ
 
   await reload();
 
+  // Listen before watching: a watcher left behind by a failed listen (port in use) would keep
+  // the process alive after the error is reported.
+  const href = await listen(server, options.port ?? 4545, options.host ?? "127.0.0.1");
+
   const watchers: FSWatcher[] = [];
+  let stopPolling = () => {};
   if (options.watch !== false) {
     let timer: NodeJS.Timeout | undefined;
-    const watcher = watch(dirname(options.file), { recursive: true }, (_event, name) => {
-      if (name && /(^|[\\/])(node_modules|\.git|dist)([\\/]|$)/.test(name)) return;
+    const schedule = (name: string | null) => {
       clearTimeout(timer);
       timer = setTimeout(() => {
         log(`reloading (${name ?? "change"})`);
         void reload();
       }, 120);
+    };
+    const watcher = watch(dirname(options.file), { recursive: true }, (_event, name) => {
+      if (name && /(^|[\\/])(node_modules|\.git|dist)([\\/]|$)/.test(name)) return;
+      schedule(name);
     });
     watcher.on("error", () => {});
     watchers.push(watcher);
+    // On Linux a recursive watcher stops following a file once it is replaced by a rename (an
+    // atomic save), so later in-place writes go unnoticed. Polling the Flow file covers that.
+    const onStat = (now: Stats, before: Stats) => {
+      if (now.mtimeMs !== before.mtimeMs || now.ino !== before.ino || now.size !== before.size) {
+        schedule(state.name);
+      }
+    };
+    watchFile(options.file, { interval: 100 }, onStat);
+    stopPolling = () => unwatchFile(options.file, onStat);
   }
-
-  const href = await listen(server, options.port ?? 4545, options.host ?? "127.0.0.1");
 
   return {
     url: href,
     reload,
     async close() {
+      stopPolling();
       for (const w of watchers) w.close();
       for (const client of clients) client.end();
       clients.clear();

@@ -1,5 +1,5 @@
 import { inferSchema } from "../flow/builder.js";
-import { isPlainObject, kebab, toJson } from "../flow/normalize.js";
+import { isPlainObject, kebab, toJson, VERBATIM_KEYS } from "../flow/normalize.js";
 import { inferRoutingModel, usesDataExchange } from "../flow/routing.js";
 import type { FlowJSON, FlowScreen } from "../flow/types.js";
 import { DEFAULT_DATA_API_VERSION } from "../flow/versions.js";
@@ -227,7 +227,23 @@ function camel(key: string): string | undefined {
 }
 
 function argNode(key: string, value: unknown, ctx: Ctx): Node {
-  return key.endsWith("-action") ? action(value, ctx) : literal(value, ctx, true);
+  if (key.endsWith("-action")) return action(value, ctx);
+  // Keys under these are the Flow author's own (field names, case values): keep them as they are.
+  return VERBATIM_KEYS.has(key) ? literal(value, ctx, true) : propNode(value, ctx);
+}
+
+/**
+ * A value handed to a builder. Nested keys are written in camelCase (`altText`, `mainContent`,
+ * `startDate`), which is what the builders' types take and what they turn back into kebab-case.
+ */
+function propNode(value: unknown, ctx: Ctx): Node {
+  if (Array.isArray(value)) return arr(value.map((v) => propNode(v, ctx)));
+  if (!isPlainObject(value)) return literal(value, ctx, true);
+  return obj(
+    Object.entries(value)
+      .filter(([, v]) => v !== undefined)
+      .map(([k, v]) => [camel(k) ?? k, argNode(k, v, ctx)]),
+  );
 }
 
 function children(value: unknown, ctx: Ctx): Node {
@@ -354,8 +370,11 @@ const SCREEN_KEYS = new Set([
 function screenNode(s: FlowScreen, ctx: Ctx): Node {
   const raw = s as unknown as Record<string, unknown>;
   const layout = raw.layout;
+  // `false`: a data model `screen()` cannot recreate (it wants an example for every field).
   const data =
-    raw.data === undefined ? undefined : isPlainObject(raw.data) && dataNode(raw.data, ctx);
+    raw.data === undefined
+      ? undefined
+      : ((isPlainObject(raw.data) && dataNode(raw.data, ctx)) ?? false);
   if (
     typeof raw.id !== "string" ||
     Object.keys(raw).some((k) => !SCREEN_KEYS.has(k)) ||

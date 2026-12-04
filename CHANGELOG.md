@@ -6,6 +6,34 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `flowkit dev` now exits when the port is already in use. It used to print the error and keep
+  running, because a file watcher was left open.
+- `flowkit dev` reloads when the Flow file is written in place after an atomic save (write and
+  rename) replaced it. On Linux those later edits were missed.
+- `flowkit studio` no longer overwrites a file that another program left as invalid JSON or
+  YAML. The save is refused as a conflict, like any other change made outside the editor.
+- "Copy as TypeScript" writes nested props in camelCase (`mainContent`, `altText`, `startDate`),
+  so the code for `NavigationList`, `ImageCarousel` and range `CalendarPicker` components
+  type-checks. It also keeps a screen's `data` model when a field has no `__example__`, instead
+  of dropping it.
+- `ui.form()` resolves a ref passed as `initValues` or `errorMessages` (`initValues: $data.init`).
+  It used to become `{}`.
+- The validator accepts `required` as `{ "start-date", "end-date" }` on a `CalendarPicker` in
+  range mode, and `ui.calendarPicker()` takes `{ startDate, endDate }` for `required`,
+  `helperText` and `errorMessage`.
+- The preview shows a range `CalendarPicker`'s per-date `helper-text` and `error-message` under
+  each date. It used to print the raw object. It also follows `required` set per date.
+- `flowkit validate --target` rejects a version that does not exist. It used to check against the
+  latest version without saying so.
+- `flowkit keys upload` and `keys status` explain a `FLOW_PRIVATE_KEY` that cannot be loaded,
+  instead of printing an unexpected error with a stack trace.
+- `flowkit send --help` said `--token` defaults to a random token. No token is sent unless you
+  pass one.
+- README: the library example passed `result.diagnostics` to `formatDiagnostics`, which takes the
+  whole result.
+
 ## [0.2.0] - 2026-12-01
 
 ### Added

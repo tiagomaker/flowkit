@@ -202,7 +202,7 @@ The same checks are available as a library:
 import { formatDiagnostics, validateFlow } from "wa-flowkit";
 
 const result = validateFlow(flowJson);
-if (!result.valid) console.error(formatDiagnostics(result.diagnostics));
+if (!result.valid) console.error(formatDiagnostics(result));
 ```
 
 ## Endpoint

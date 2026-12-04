@@ -204,6 +204,33 @@ describe("components", () => {
     ).toEqual([]);
   });
 
+  it("accepts a value per date on a range CalendarPicker", () => {
+    const picker = {
+      type: "CalendarPicker",
+      name: "dates",
+      mode: "range",
+      label: { "start-date": "Check-in", "end-date": "Check-out" },
+      "helper-text": { "start-date": "From 3 pm", "end-date": "Until 11 am" },
+      required: { "start-date": true, "end-date": false },
+    };
+    const withPicker = (changes: Json) =>
+      minimal((f) => f.screens[0].layout.children.splice(1, 0, { ...picker, ...changes }));
+    expect(codes(withPicker({}))).toEqual([]);
+
+    // The object form belongs to range mode, and holds booleans.
+    const single = expectError(
+      withPicker({ mode: "single", label: "Date", "helper-text": "Any day" }),
+      "INVALID_PROPERTY_TYPE",
+    );
+    expect(single.path).toMatch(/\/required$/);
+    const member = expectError(
+      withPicker({ required: { "start-date": "yes" } }),
+      "INVALID_PROPERTY_TYPE",
+    );
+    expect(member.path).toMatch(/\/required\/start-date$/);
+    expectError(withPicker({ required: "yes" }), "INVALID_PROPERTY_TYPE");
+  });
+
   it("lets you check against another version with the version option", () => {
     const flow = minimal((f) => {
       f.screens[0].layout.children.unshift({ type: "RichText", text: "**hi**" });
