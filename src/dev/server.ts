@@ -172,6 +172,13 @@ export async function startDevServer(options: DevServerOptions): Promise<DevServ
 
   const watchers: FSWatcher[] = [];
   let stopPolling = () => {};
+  const close = async () => {
+    stopPolling();
+    for (const w of watchers) w.close();
+    for (const client of clients) client.end();
+    clients.clear();
+    await shutdown(server);
+  };
   if (options.watch !== false) {
     let timer: NodeJS.Timeout | undefined;
     const schedule = (name: string | null) => {
@@ -181,34 +188,31 @@ export async function startDevServer(options: DevServerOptions): Promise<DevServ
         void reload();
       }, 120);
     };
-    const watcher = watch(dirname(options.file), { recursive: true }, (_event, name) => {
-      if (name && /(^|[\\/])(node_modules|\.git|dist)([\\/]|$)/.test(name)) return;
-      schedule(name);
-    });
-    watcher.on("error", () => {});
-    watchers.push(watcher);
-    // On Linux a recursive watcher stops following a file once it is replaced by a rename (an
-    // atomic save), so later in-place writes go unnoticed. Polling the Flow file covers that.
-    const onStat = (now: Stats, before: Stats) => {
-      if (now.mtimeMs !== before.mtimeMs || now.ino !== before.ino || now.size !== before.size) {
-        schedule(state.name);
-      }
-    };
-    watchFile(options.file, { interval: 100 }, onStat);
-    stopPolling = () => unwatchFile(options.file, onStat);
+    try {
+      const watcher = watch(dirname(options.file), { recursive: true }, (_event, name) => {
+        if (name && /(^|[\\/])(node_modules|\.git|dist)([\\/]|$)/.test(name)) return;
+        schedule(name);
+      });
+      watcher.on("error", () => {});
+      watchers.push(watcher);
+      // On Linux a recursive watcher stops following a file once it is replaced by a rename (an
+      // atomic save), so later in-place writes go unnoticed. Polling the Flow file covers that.
+      const onStat = (now: Stats, before: Stats) => {
+        if (now.mtimeMs !== before.mtimeMs || now.ino !== before.ino || now.size !== before.size) {
+          schedule(state.name);
+        }
+      };
+      watchFile(options.file, { interval: 100 }, onStat);
+      stopPolling = () => unwatchFile(options.file, onStat);
+    } catch (error) {
+      // A watcher that cannot start (no file watches left, for one) must not leave the server
+      // listening: it would keep the process alive after the error is reported.
+      await close();
+      throw error;
+    }
   }
 
-  return {
-    url: href,
-    reload,
-    async close() {
-      stopPolling();
-      for (const w of watchers) w.close();
-      for (const client of clients) client.end();
-      clients.clear();
-      await shutdown(server);
-    },
-  };
+  return { url: href, reload, close };
 }
 
 function summarize(response: unknown): string {

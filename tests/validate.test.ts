@@ -229,6 +229,12 @@ describe("components", () => {
     );
     expect(member.path).toMatch(/\/required\/start-date$/);
     expectError(withPicker({ required: "yes" }), "INVALID_PROPERTY_TYPE");
+
+    // A misspelt date would leave it optional without a word.
+    const misspelt = validateFlow(withPicker({ required: { "start-date": true, end_date: true } }));
+    expect(
+      misspelt.diagnostics.map((d) => [d.severity, d.code, d.path.split("/").pop(), d.hint]),
+    ).toEqual([["warning", "UNKNOWN_PROPERTY", "end_date", "Did you mean `end-date`?"]]);
   });
 
   it("lets you check against another version with the version option", () => {
