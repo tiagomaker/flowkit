@@ -139,6 +139,9 @@ function checkProps(
   }
 }
 
+/** The keys of a value set per date on a CalendarPicker in range mode. */
+const RANGE_DATES = ["start-date", "end-date"];
+
 /** `required: { "start-date": true, "end-date": false }` on a CalendarPicker in range mode. */
 function isRangeRequired(node: FlowComponent, key: string, value: unknown): boolean {
   return (
@@ -457,10 +460,20 @@ function checkSpecifics(ctx: Context, info: ScreenInfo, visit: Visit): void {
     case "CalendarPicker": {
       if (!isRangeRequired(node, "required", node.required)) break;
       for (const [key, value] of Object.entries(node.required as Record<string, unknown>)) {
-        if (typeof value !== "boolean" && !isDynamic(value)) {
+        const at = `${path}/required/${escapePointer(key)}`;
+        if (!RANGE_DATES.includes(key)) {
+          // A misspelt key would leave that date optional without a word.
+          const near = suggest(key, RANGE_DATES);
+          r.warn(
+            "UNKNOWN_PROPERTY",
+            at,
+            `\`required\` takes \`start-date\` and \`end-date\`, not \`${key}\`.`,
+            { ...opts, ...(near && { hint: `Did you mean \`${near}\`?` }) },
+          );
+        } else if (typeof value !== "boolean" && !isDynamic(value)) {
           r.error(
             "INVALID_PROPERTY_TYPE",
-            `${path}/required/${escapePointer(key)}`,
+            at,
             `\`required.${key}\` must be a boolean, got ${typeOf(value)}.`,
             opts,
           );

@@ -9,7 +9,8 @@ All notable changes to this project are documented here. The format follows
 ### Fixed
 
 - `flowkit dev` now exits when the port is already in use. It used to print the error and keep
-  running, because a file watcher was left open.
+  running, because a file watcher was left open. It also exits when the file watcher cannot
+  start, instead of leaving the server listening.
 - `flowkit dev` reloads when the Flow file is written in place after an atomic save (write and
   rename) replaced it. On Linux those later edits were missed.
 - `flowkit studio` no longer overwrites a file that another program left as invalid JSON or
@@ -22,9 +23,11 @@ All notable changes to this project are documented here. The format follows
   It used to become `{}`.
 - The validator accepts `required` as `{ "start-date", "end-date" }` on a `CalendarPicker` in
   range mode, and `ui.calendarPicker()` takes `{ startDate, endDate }` for `required`,
-  `helperText` and `errorMessage`.
+  `helperText` and `errorMessage`. A key other than those two gets an `UNKNOWN_PROPERTY`
+  warning.
 - The preview shows a range `CalendarPicker`'s per-date `helper-text` and `error-message` under
-  each date. It used to print the raw object. It also follows `required` set per date.
+  each date, also when the error comes from the Form's `error-messages`. It used to print the
+  raw object. It also follows `required` set per date.
 - `flowkit validate --target` rejects a version that does not exist. It used to check against the
   latest version without saying so.
 - `flowkit keys upload` and `keys status` explain a `FLOW_PRIVATE_KEY` that cannot be loaded,

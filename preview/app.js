@@ -669,7 +669,11 @@ function datePicker(ctx, c) {
   };
   const requiredEnds = perDate("required");
   const helpEnds = perDate("helper-text");
-  const errorEnds = perDate("error-message");
+  // The per-date error may also come from the Form's `error-messages`, when the picker sets none.
+  const fromForm = evalDyn(c["error-message"]) ? undefined : ctx.errorMessages?.[c.name];
+  const errorEnds =
+    perDate("error-message") ??
+    (range && fromForm && typeof fromForm === "object" ? fromForm : null);
   const error = blocked ? "This date is not available." : errorEnds ? "" : errorFor(ctx, c);
   const needed = ["start-date", "end-date"].filter(
     (key) => !requiredEnds || evalDyn(requiredEnds[key]) === true,
