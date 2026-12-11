@@ -336,6 +336,12 @@ describe("flowkit keys", () => {
   });
 });
 
+it.each(["dev", "studio"])("%s rejects an empty --port", async (command) => {
+  const io = captureIo();
+  expect(await run([command, "flow.json", "--port="], io)).toBe(2);
+  expect(io.stderrText).toContain("--port");
+});
+
 describe("flowkit studio", () => {
   let dir: string;
   beforeEach(async () => {

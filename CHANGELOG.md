@@ -36,6 +36,8 @@ All notable changes to this project are documented here. The format follows
   pass one.
 - README: the library example passed `result.diagnostics` to `formatDiagnostics`, which takes the
   whole result.
+- `flowkit dev --port=` and `flowkit studio --port=`, with an empty value, are rejected like
+  any other invalid port. They used to start on a random port.
 
 ## [0.2.0] - 2026-12-01
 
