@@ -6,7 +6,7 @@ import type { FlowJSON } from "../../flow/types.js";
 import { DEFAULT_VERSION } from "../../flow/versions.js";
 import { startStudioServer } from "../../studio/server.js";
 import { type Command, parse } from "../command.js";
-import { abs, CliError, packageRoot, paint } from "../util.js";
+import { abs, CliError, packageRoot, paint, parsePort } from "../util.js";
 
 /** What `flowkit studio` writes when the file does not exist yet: two screens to build on. */
 export function starterFlow(): FlowJSON {
@@ -104,12 +104,7 @@ Options:
         exitCode: 2,
       });
     }
-    const port = values.port === undefined ? 4646 : Number(values.port);
-    if (!Number.isInteger(port) || port < 0 || port > 65535) {
-      throw new CliError(`--port must be a number between 0 and 65535, got "${values.port}".`, {
-        exitCode: 2,
-      });
-    }
+    const port = parsePort(values.port, 4646);
 
     const p = paint(io.color);
     const file = abs(io, input);

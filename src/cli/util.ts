@@ -35,6 +35,17 @@ export class CliError extends Error {
   }
 }
 
+export function parsePort(value: string | undefined, defaultPort: number): number {
+  if (value === undefined) return defaultPort;
+  const port = Number(value);
+  if (value.trim() === "" || !Number.isInteger(port) || port < 0 || port > 65535) {
+    throw new CliError(`--port must be a number between 0 and 65535, got "${value}".`, {
+      exitCode: 2,
+    });
+  }
+  return port;
+}
+
 export interface Paint {
   bold(text: string): string;
   dim(text: string): string;

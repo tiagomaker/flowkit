@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { startDevServer } from "../../dev/server.js";
 import { type Command, parse } from "../command.js";
-import { abs, CliError, packageRoot, paint } from "../util.js";
+import { abs, CliError, packageRoot, paint, parsePort } from "../util.js";
 
 export const dev: Command = {
   name: "dev",
@@ -34,12 +34,7 @@ Options:
         exitCode: 2,
       });
     }
-    const port = values.port === undefined ? 4545 : Number(values.port);
-    if (!Number.isInteger(port) || port < 0 || port > 65535) {
-      throw new CliError(`--port must be a number between 0 and 65535, got "${values.port}".`, {
-        exitCode: 2,
-      });
-    }
+    const port = parsePort(values.port, 4545);
     const file = abs(io, input);
     if (!existsSync(file)) {
       throw new CliError(`${input} does not exist.`, { hint: "Create one with `flowkit init`." });
