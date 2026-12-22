@@ -203,9 +203,11 @@ const named =
 export const ui = {
   heading: textLike("TextHeading"),
   subheading: textLike("TextSubheading"),
-  body: (text: Text, options: BodyOptions = {}): FlowComponent =>
+  /** With `markdown: true`, the text can also be an array of lines. */
+  body: (text: Dyn<string | string[]>, options: BodyOptions = {}): FlowComponent =>
     make("TextBody", { text, ...options }),
-  caption: (text: Text, options: BodyOptions = {}): FlowComponent =>
+  /** With `markdown: true`, the text can also be an array of lines. */
+  caption: (text: Dyn<string | string[]>, options: BodyOptions = {}): FlowComponent =>
     make("TextCaption", { text, ...options }),
   /** Markdown content (Flow JSON 5.1+). Arrays are joined line by line by WhatsApp. */
   richText: (text: Dyn<string | string[]>, options: Common = {}): FlowComponent =>

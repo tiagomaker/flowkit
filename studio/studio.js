@@ -2037,7 +2037,14 @@ function propField(parts, key, value, pspec, required, extra = {}) {
   const labelText = humanize(key);
   const note = Object.hasOwn(NOTES, key) ? NOTES[key] : null;
   if (key === "src") return imageField(ptrParts, value, required);
-  if (extra.lines) return textField(ptrParts, value, labelText, { required, lines: true, note });
+  if (extra.lines) {
+    return textField(ptrParts, value, labelText, {
+      required,
+      lines: true,
+      max: pspec.maxLength,
+      note,
+    });
+  }
   if (pspec.enum) return enumField(ptrParts, value, labelText, pspec, required);
   if (pspec.type === "boolean") return boolField(ptrParts, value, labelText, required);
   if (pspec.type === "integer" || pspec.type === "number") {
@@ -2593,7 +2600,9 @@ function componentInspector(path) {
   ];
   const fieldsFor = (key) =>
     propField(parts, key, node[key], spec.props[key], required.includes(key), {
-      lines: type === "RichText" && key === "text",
+      lines:
+        (type === "RichText" && key === "text") ||
+        (Array.isArray(node[key]) && Boolean(node[spec.props[key].linesWith])),
       input: spec.input,
     });
   out.push(group("Properties", ordered.filter((key) => !BEHAVIOUR.has(key)).map(fieldsFor)));

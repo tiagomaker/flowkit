@@ -204,6 +204,28 @@ describe("components", () => {
     ).toEqual([]);
   });
 
+  it("accepts an array of lines as markdown text", () => {
+    const withText = (type: string, text: unknown, markdown?: boolean) =>
+      minimal((f) =>
+        f.screens[0].layout.children.unshift({
+          type,
+          text,
+          ...(markdown !== undefined && { markdown }),
+        }),
+      );
+    for (const type of ["TextBody", "TextCaption"]) {
+      expect(codes(withText(type, ["This is **important**", "- so is this"], true))).toEqual([]);
+      // Plain text is still a single string, and every line has to be one too.
+      expectError(withText(type, ["Not markdown"]), "INVALID_PROPERTY_TYPE");
+      expectError(withText(type, ["Not markdown"], false), "INVALID_PROPERTY_TYPE");
+      expectError(withText(type, ["One", 2], true), "INVALID_PROPERTY_TYPE");
+    }
+    expectError(
+      withText("TextCaption", ["a".repeat(205), "b".repeat(205)], true),
+      "MAX_LENGTH_EXCEEDED",
+    );
+  });
+
   it("accepts a value per date on a range CalendarPicker", () => {
     const picker = {
       type: "CalendarPicker",

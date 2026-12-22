@@ -249,6 +249,34 @@ describe("flowToTypeScript", () => {
     expect(typeErrors(join(dir, `flow${counter}.ts`))).toEqual([]);
   }, 60_000);
 
+  it("writes markdown given as an array of lines", async () => {
+    const json: FlowJSON = {
+      version: "7.3",
+      screens: [
+        {
+          id: "ONLY",
+          title: "Only",
+          terminal: true,
+          layout: {
+            type: "SingleColumnLayout",
+            children: [
+              { type: "TextBody", text: ["Bring:", "- your **ID**"], markdown: true },
+              { type: "TextCaption", text: ["~~Free~~ Paid parking"], markdown: true },
+              {
+                type: "Footer",
+                label: "Done",
+                "on-click-action": { name: "complete", payload: {} },
+              },
+            ],
+          },
+        },
+      ],
+    };
+    const { loaded } = await roundTrip(json);
+    expect(loaded.json).toEqual(json);
+    expect(typeErrors(join(dir, `flow${counter}.ts`))).toEqual([]);
+  }, 60_000);
+
   it("keeps a data model without examples instead of dropping it", async () => {
     const json = {
       version: "7.3",

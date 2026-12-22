@@ -38,6 +38,9 @@ All notable changes to this project are documented here. The format follows
   whole result.
 - `flowkit dev --port=` and `flowkit studio --port=`, with an empty value, are rejected like
   any other invalid port. They used to start on a random port.
+- `text` on `TextBody` and `TextCaption` can be an array of strings when `markdown` is on, as in
+  Meta's own examples. `validate`, `build` and `deploy` rejected it, the preview showed the raw
+  array, the studio offered it as JSON, and `ui.body()` and `ui.caption()` did not take it.
 
 ## [0.2.0] - 2026-12-01
 

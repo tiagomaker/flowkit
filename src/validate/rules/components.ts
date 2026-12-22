@@ -135,6 +135,10 @@ function checkProps(
     }
     // The per-date form has its own check in checkSpecifics.
     if (isRangeRequired(node, key, value)) continue;
+    if (prop.linesWith && node[prop.linesWith] && Array.isArray(value)) {
+      checkLines(ctx, info, value, prop, propPath, `\`${key}\``);
+      continue;
+    }
     checkValue(ctx, info, value, prop, propPath, `\`${key}\``);
   }
 }
@@ -201,6 +205,24 @@ function checkValue(
     if (prop.max !== undefined && value > prop.max) {
       r.error("INVALID_PROPERTY_VALUE", path, `${label} must be at most ${prop.max}.`, opts);
     }
+  }
+}
+
+/** Markdown sent as an array of strings: each line is a string, and the limit is for them all. */
+function checkLines(
+  ctx: Context,
+  info: ScreenInfo,
+  lines: unknown[],
+  prop: PropSpec,
+  path: string,
+  label: string,
+): void {
+  const { maxLength: _, ...line } = prop;
+  lines.forEach((value, i) => {
+    checkValue(ctx, info, value, line, `${path}/${i}`, `Each line of ${label}`);
+  });
+  if (lines.every((value) => typeof value === "string" && !isDynamic(value))) {
+    checkValue(ctx, info, lines.join("\n"), prop, path, label);
   }
 }
 

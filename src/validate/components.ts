@@ -11,6 +11,8 @@ export interface PropSpec {
   enum?: readonly string[];
   /** Expected JSON type of a static value. Bindings (`${...}`) are always accepted. */
   type?: "string" | "number" | "integer" | "boolean" | "array" | "object";
+  /** Property that, when set, lets this string also be an array of strings, one per line. */
+  linesWith?: string;
   /** Inclusive bounds for numeric values. */
   min?: number;
   max?: number;
@@ -116,7 +118,7 @@ export const COMPONENTS: Record<string, ComponentSpec> = {
     required: ["text"],
     props: {
       ...COMMON,
-      text: text(4096),
+      text: { ...text(4096), linesWith: "markdown" },
       "font-weight": FONT_WEIGHT,
       strikethrough: BOOL,
       markdown: { since: "5.1", type: "boolean" },
@@ -127,7 +129,7 @@ export const COMPONENTS: Record<string, ComponentSpec> = {
     required: ["text"],
     props: {
       ...COMMON,
-      text: text(409),
+      text: { ...text(409), linesWith: "markdown" },
       "font-weight": FONT_WEIGHT,
       strikethrough: BOOL,
       markdown: { since: "5.1", type: "boolean" },

@@ -858,6 +858,11 @@ function renderComponent(ctx, c) {
   if (!c || typeof c !== "object") return null;
   if ("visible" in c && !evalCond(c.visible)) return null;
   const text = () => display(evalDyn(c.text));
+  // Markdown can be an array of strings, one per line.
+  const markdown = () => {
+    const value = evalDyn(c.text);
+    return blockMarkdown(Array.isArray(value) ? value.map(display).join("\n") : display(value));
+  };
   switch (c.type) {
     case "TextHeading":
       return h("h2", { class: "c-heading", text: text() });
@@ -878,15 +883,12 @@ function renderComponent(ctx, c) {
         ? h("div", {
             class: `${cls} c-rich`,
             style: style || undefined,
-            html: blockMarkdown(text()),
+            html: markdown(),
           })
         : h("p", { class: cls, style: style || undefined, text: text() });
     }
-    case "RichText": {
-      const value = evalDyn(c.text);
-      const source = Array.isArray(value) ? value.map(display).join("\n") : display(value);
-      return h("div", { class: "c-rich", html: blockMarkdown(source) });
-    }
+    case "RichText":
+      return h("div", { class: "c-rich", html: markdown() });
     case "TextInput":
     case "TextArea":
       return textField(ctx, c);
