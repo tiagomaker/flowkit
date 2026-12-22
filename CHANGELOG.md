@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-22
+
 ### Fixed
 
 - `flowkit dev` now exits when the port is already in use. It used to print the error and keep
@@ -74,6 +76,7 @@ All notable changes to this project are documented here. The format follows
   live reload, a screen map, problems and an endpoint activity log), `validate`, `build`, `deploy`,
   `publish`, `list`, `send` and `keys`.
 
-[Unreleased]: https://github.com/tiagomaker/flowkit/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/tiagomaker/flowkit/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/tiagomaker/flowkit/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/tiagomaker/flowkit/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/tiagomaker/flowkit/releases/tag/v0.1.0
