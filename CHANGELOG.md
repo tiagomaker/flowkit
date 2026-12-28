@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The validator reports inherited object names such as `constructor` as unknown components instead of throwing an exception.
+
 ## [0.2.1] - 2026-12-22
 
 ### Fixed

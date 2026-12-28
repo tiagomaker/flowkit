@@ -6,6 +6,7 @@ import { analyzeCondition, isDynamic } from "../bindings.js";
 import {
   COMPONENTS,
   type ComponentSpec,
+  getComponentSpec,
   isInput,
   MAX_COMPONENTS_PER_SCREEN,
   MAX_IMAGE_CAROUSELS_PER_FLOW,
@@ -66,7 +67,7 @@ function checkComponent(ctx: Context, info: ScreenInfo, visit: Visit): void {
     r.error("MISSING_REQUIRED_PROPERTY", `${path}/type`, "Every component needs a `type`.", opts);
     return;
   }
-  const spec = COMPONENTS[node.type];
+  const spec = getComponentSpec(node.type);
   if (!spec) {
     const near = suggest(node.type, Object.keys(COMPONENTS));
     r.error("UNKNOWN_COMPONENT", `${path}/type`, `Unknown component \`${node.type}\`.`, {

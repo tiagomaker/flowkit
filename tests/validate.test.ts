@@ -175,6 +175,17 @@ describe("components", () => {
     expect(d.screen).toBe("MY_FIRST_SCREEN");
   });
 
+  it.each(["constructor", "toString", "__proto__"])(
+    "rejects an inherited name %s as an unknown component",
+    (type) => {
+      const flow = minimal((f) => {
+        f.screens[0].layout.children[0].type = type;
+        f.screens[0].layout.children[0]["on-click-action"] = { name: "complete" };
+      });
+      expectError(flow, "UNKNOWN_COMPONENT");
+    },
+  );
+
   it("warns about unknown properties", () => {
     const flow = minimal((f) => {
       f.screens[0].layout.children[0].colour = "red";
