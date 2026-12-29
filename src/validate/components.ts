@@ -467,6 +467,10 @@ export const SCREEN_LIMITS: Record<string, { max: number; code: string }> = {
 export const MAX_COMPONENTS_PER_SCREEN = 50;
 export const MAX_IMAGE_CAROUSELS_PER_FLOW = 3;
 
+export function getComponentSpec(type: string): ComponentSpec | undefined {
+  return Object.hasOwn(COMPONENTS, type) ? COMPONENTS[type] : undefined;
+}
+
 export function isInput(type: string): boolean {
-  return COMPONENTS[type]?.input === true;
+  return getComponentSpec(type)?.input === true;
 }

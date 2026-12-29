@@ -3,7 +3,7 @@ import type { FlowComponent } from "../../flow/types.js";
 import { gte } from "../../flow/versions.js";
 import { collectActions, escapePointer, type FoundAction } from "../../flow/walk.js";
 import { extractRefs } from "../bindings.js";
-import { type AllowedAction, COMPONENTS, PICKERS } from "../components.js";
+import { type AllowedAction, getComponentSpec, PICKERS } from "../components.js";
 import { type Context, type ScreenInfo, suggest } from "../context.js";
 
 const ACTION_NAMES = ["navigate", "complete", "data_exchange", "update_data", "open_url"];
@@ -96,7 +96,7 @@ function checkAction(ctx: Context, info: ScreenInfo, found: FoundAction): void {
 /** The action must be one the component accepts for that property, in this version. */
 function checkAllowed(ctx: Context, info: ScreenInfo, found: FoundAction, name: string): void {
   const type = found.component.type;
-  const spec = COMPONENTS[type];
+  const spec = getComponentSpec(type);
   if (!spec) return; // unknown components are reported by the component rules
   const table = found.item ? spec.items?.actions : spec.actions;
   const allowed: AllowedAction[] | undefined = table?.[found.prop];
